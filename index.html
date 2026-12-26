@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>English Club: repaso de inglés</title>
+<meta name="claude:search" content="App para repasar inglés desde 1º de Primaria hasta Bachillerato, con vocabulario, gramática, listening, writing, speaking y verbos irregulares. Tiene puntos, rachas, logros y estadísticas para las familias.">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito+Sans:opsz,wght@6..12,400;6..12,700&display=swap" rel="stylesheet">
+<style>
+:root{box-sizing:border-box;--bg:#eef2ff;--card:#fff;--ink:#1d2a6b;--sun:#ffd23f;--red:#c9362a;--ok:#137a4b;--line:#c8d0ef;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#101638;--card:#1b2350;--ink:#eef1ff;--red:#ff8b7f;--ok:#63d9a0;--line:#3a4480}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#101638;--card:#1b2350;--ink:#eef1ff;--red:#ff8b7f;--ok:#63d9a0;--line:#3a4480}
+*{box-sizing:inherit}body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 "Nunito Sans",sans-serif}
+main{max-width:560px;margin:auto;padding:16px}h1,h2,.big{font-family:"Baloo 2",sans-serif;line-height:1.15;margin:12px 0}
+button,select,input{font:inherit;color:inherit;background:var(--card);border:2px solid var(--line);border-radius:12px;padding:11px 14px}
+button{cursor:pointer;font-weight:700}:focus-visible{outline:3px solid var(--red)}
+.p{background:var(--sun);border-color:var(--sun);color:#1d2a6b}.w{width:100%;margin:5px 0;text-align:left}
+.g{display:grid;grid-template-columns:1fr 1fr;gap:10px}.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+.c{background:var(--card);border-radius:18px;padding:16px;margin:12px 0}
+.week{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;text-align:center}.week i{display:grid;place-items:center;aspect-ratio:1;border-radius:50%;border:2px dashed var(--line);font-style:normal}.week i.on{background:var(--sun);border-style:solid;color:#1d2a6b}
+.ok{color:var(--ok)}.no{color:var(--red)}.bar{height:10px;background:var(--line);border-radius:9px;overflow:hidden}.bar b{display:block;height:100%;background:var(--ok)}
+.days{display:flex;gap:3px;height:90px;align-items:flex-end}.days b{flex:1;background:var(--ink);min-height:2px;border-radius:3px}
+</style></head><body><main id="app"></main>
+<script>
+const COURSES=["1º Primaria","2º Primaria","3º Primaria","4º Primaria","5º Primaria","6º Primaria","1º ESO","2º ESO","3º ESO","4º ESO","1º Bachillerato","2º Bachillerato"];
+// Por nivel: vocabulario | frases (inglés=español) | gramática (pregunta=correcta=mal=mal)
+const L=[
+["dog=perro;cat=gato;red=rojo;blue=azul;apple=manzana;book=libro;mother=madre;school=colegio;house=casa;milk=leche;hand=mano;seven=siete",
+"I have a dog=Tengo un perro;The cat is black=El gato es negro;I like milk=Me gusta la leche;This is my mother=Esta es mi madre;It is a red apple=Es una manzana roja",
+"I ___ a girl.=am=is=are;It ___ a cat.=is=am=are;___ apple=an=a=two;Two ___=dogs=dog=doges"],
+["breakfast=desayuno;kitchen=cocina;weather=tiempo (clima);Wednesday=miércoles;friend=amigo;library=biblioteca;hungry=hambriento;window=ventana;jacket=chaqueta;early=temprano",
+"I get up at eight o'clock=Me levanto a las ocho;She can swim very well=Ella sabe nadar muy bien;There is a book on the table=Hay un libro en la mesa;He does not like fish=A él no le gusta el pescado",
+"She ___ to school.=goes=go=going;There ___ two chairs.=are=is=be;He ___ swim.=can=cans=can to;___ you like pizza?=Do=Does=Are"],
+["journey=viaje;healthy=saludable;neighbour=vecino;crowded=lleno de gente;borrow=pedir prestado;island=isla;dangerous=peligroso;holiday=vacaciones;forest=bosque;cheap=barato",
+"I went to the beach yesterday=Ayer fui a la playa;My brother is taller than me=Mi hermano es más alto que yo;We are going to visit London=Vamos a visitar Londres;What are you doing now=Qué estás haciendo ahora",
+"Yesterday I ___ TV.=watched=watch=watching;This is ___ than that.=bigger=more big=biggest;Look! It ___.=is raining=rains=rain;We ___ going to play.=are=is=will"],
+["environment=medio ambiente;improve=mejorar;although=aunque;achieve=lograr;advice=consejo;rubbish=basura;successful=exitoso;knowledge=conocimiento;actually=en realidad;currently=actualmente",
+"I have never been to Ireland=Nunca he estado en Irlanda;You should study a bit more=Deberías estudiar un poco más;If it rains we will stay at home=Si llueve nos quedaremos en casa;I was sleeping when you called=Estaba durmiendo cuando llamaste",
+"I have lived here ___ 2020.=since=for=from;If I study, I ___ pass.=will=would=did;You ___ smoke here.=mustn't=don't have to=haven't;While I ___, he arrived.=was eating=ate=eat"],
+["sustainable=sostenible;realise=darse cuenta;deadline=fecha límite;purchase=compra;reliable=fiable;unemployment=desempleo;apply for=solicitar;eventually=finalmente;behaviour=comportamiento;nevertheless=sin embargo",
+"If I had more time I would learn Italian=Si tuviera más tiempo aprendería italiano;The museum was built in 1900=El museo se construyó en 1900;She told me that she was tired=Me dijo que estaba cansada;I am used to getting up early=Estoy acostumbrado a madrugar",
+"If I ___ you, I'd go.=were=am=would be;The car ___ yesterday.=was repaired=repaired=has repaired;He said he ___ busy.=was=is being=will;The man ___ lives there.=who=which=whose"],
+["thoroughly=a fondo;undertake=emprender;widespread=generalizado;shortage=escasez;withstand=resistir;outcome=resultado;whereas=mientras que;commitment=compromiso;likelihood=probabilidad;drawback=inconveniente",
+"Had I known I would have helped you=Si lo hubiera sabido te habría ayudado;You had better leave before it gets dark=Más te vale irte antes de que oscurezca;By next June I will have finished school=Para junio habré terminado el colegio;I wish I had studied harder=Ojalá hubiera estudiado más",
+"If she had asked, I ___.=would have helped=will help=would help;I wish I ___ taller.=were=am=will be;He denied ___ it.=taking=to take=take;Not only ___ late, but rude.=was he=he was=he is"]];
+// infinitivo pasado participio español (ordenados de fácil a difícil)
+const V="be was/were been ser;have had had tener;go went gone ir;do did done hacer;see saw seen ver;eat ate eaten comer;drink drank drunk beber;run ran run correr;swim swam swum nadar;sing sang sung cantar;make made made fabricar;get got got conseguir;come came come venir;give gave given dar;take took taken coger;read read read leer;write wrote written escribir;buy bought bought comprar;sleep slept slept dormir;speak spoke spoken hablar;find found found encontrar;think thought thought pensar;know knew known saber;leave left left marcharse;bring brought brought traer;break broke broken romper;choose chose chosen elegir;drive drove driven conducir;fly flew flown volar;begin began begun empezar;teach taught taught enseñar;catch caught caught atrapar;feel felt felt sentir;forget forgot forgotten olvidar;wear wore worn vestir;build built built construir;fall fell fallen caer;grow grew grown crecer;lose lost lost perder;send sent sent enviar;rise rose risen subir;lay laid laid colocar;lie lay lain tumbarse;seek sought sought buscar;bear bore borne soportar;swear swore sworn jurar;shake shook shaken agitar;arise arose arisen surgir".split(";").map(x=>x.split(" "));
+const VN=[6,12,22,32,42,V.length];
+const SK={voc:"Vocabulario",gra:"Gramática",lis:"Listening",wri:"Writing",spk:"Speaking",ver:"Verbos irregulares"};
+const app=document.getElementById("app");
+const esc=s=>String(s).replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
+const day=(n=0)=>{const d=new Date();d.setDate(d.getDate()-n);return d.toLocaleDateString("sv")};
+const fresh=c=>({course:c,pts:0,days:{},skill:{},errors:[],perfect:0});
+let G={pin:"",users:[]},S=fresh(0),me=null;
+try{const g=JSON.parse(localStorage.getItem("ec2"));if(g&&g.users)G=g}catch(e){}
+function save(){try{localStorage.setItem("ec2",JSON.stringify(G))}catch(e){alert("No se ha podido guardar el progreso en este navegador.")}}
+function users(){R=null;me=null;
+app.innerHTML=`<h1>¿Quién va a practicar?</h1><div class="g">${G.users.map((u,i)=>`<button data-u="${i}"><span class="big">${esc(u.av)}</span><br>${esc(u.name)}</button>`).join("")}</div>
+<form class="c"><h2>Nuevo jugador</h2><input class="w" id="nm" placeholder="Nombre" maxlength="20" required aria-label="Nombre"><select class="w" id="av" aria-label="Avatar">${["🦊","🐼","🦁","🐸","🦄","🐙","🚀","⚽"].map(a=>`<option>${a}</option>`).join("")}</select><select class="w" id="nc" aria-label="Curso">${COURSES.map((c,i)=>`<option value="${i}">${c}</option>`).join("")}</select><button class="p w">Crear perfil</button></form>
+<button class="w" id="fam">👨‍👩‍👧 Zona de padres</button>`;
+app.querySelectorAll("[data-u]").forEach(b=>b.onclick=()=>pick(+b.dataset.u));
+app.querySelector("form").onsubmit=e=>{e.preventDefault();if(!nm.value.trim())return;G.users.push({name:nm.value.trim(),av:av.value,s:fresh(+nc.value)});save();pick(G.users.length-1)};
+fam.onclick=gate}
+function pick(i){me=G.users[i];S=me.s;home()}
+const band=()=>Math.floor(S.course/2);
+const list=i=>L[band()][i].split(";").map(x=>x.split("="));
+const mix=a=>a.map(x=>[Math.random(),x]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
+function streak(){let i=S.days[day()]?0:1,n=0;while(S.days[day(i++)])n++;return n}
+const total=k=>Object.values(S.days).reduce((a,d)=>a+d[k],0);
+const ACH=[["🌱 Primer paso",()=>total("n")>0],["🔥 Racha de 3 días",()=>streak()>=3],["🚀 Racha de 7 días",()=>streak()>=7],["🏆 Racha de 30 días",()=>streak()>=30],["⭐ 500 puntos",()=>S.pts>=500],["💎 2000 puntos",()=>S.pts>=2000],["🎯 Ronda perfecta",()=>S.perfect>0],["📚 100 aciertos",()=>total("ok")>=100]];
+function say(t,r=.85){const y=window.speechSynthesis;if(!y){alert("Este navegador no puede leer en voz alta. Prueba con Chrome o Safari.");return}
+if(y.speaking||y.pending)y.cancel();const u=new SpeechSynthesisUtterance(t),v=y.getVoices();u.lang="en-GB";u.rate=r;
+const en=v.find(x=>/^en[-_]GB/i.test(x.lang))||v.find(x=>/^en/i.test(x.lang));if(en)u.voice=en;y.resume();y.speak(u)}
+if(window.speechSynthesis)speechSynthesis.getVoices();
+function home(){R=null;const w=[6,5,4,3,2,1,0];
+app.innerHTML=`<div class="row"><h1>${esc(me.av)} ${esc(me.name)}</h1><select id="co" aria-label="Curso">${COURSES.map((c,i)=>`<option value="${i}"${i==S.course?" selected":""}>${c}</option>`).join("")}</select></div>
+<div class="c"><div class="row big"><span>🔥 ${streak()} días</span><span>⭐ ${S.pts} puntos</span></div><div class="week">${w.map(n=>`<i class="${S.days[day(n)]?"on":""}">${"DLMXJVS"[new Date(day(n)+"T12:00").getDay()]}</i>`).join("")}</div></div>
+<div class="g">${Object.entries(SK).map(([k,v],i)=>`<button data-m="${k}" class="${i?"":"p"}">${["🧩","✏️","🎧","📝","🎤","🔁"][i]}<br>${v}</button>`).join("")}</div>
+<h2>Logros</h2><div class="c">${ACH.map(([n,f])=>`<div style="opacity:${f()?1:.5}">${f()?n:"🔒 "+n.slice(3)}</div>`).join("")}</div>
+<button class="w" id="sw">Cambiar de jugador</button>`;
+co.onchange=()=>{S.course=+co.value;save()};sw.onclick=users;
+app.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>start(b.dataset.m))}
+let R=null;
+function make(m){const s=list(1);
+if(m=="voc"){const v=list(0);return mix(v).slice(0,8).map(([en,es])=>({q:`¿Qué significa «${en}»?`,a:es,o:mix([es,...mix(v.filter(x=>x[0]!=en)).slice(0,2).map(x=>x[1])])}))}
+if(m=="gra")return mix(list(2)).map(([q,a,...w])=>({q,a,o:mix([a,...w])}));
+if(m=="lis")return mix(s).map(([en,es])=>band()<1?{q:"Escucha y elige",say:en,a:es,o:mix([es,...mix(s.filter(x=>x[0]!=en)).slice(0,2).map(x=>x[1])])}:{q:"Escucha y escribe la frase en inglés",say:en,a:en});
+if(m=="wri")return mix(s).map(([en,es])=>({q:`Escribe en inglés: «${es}»`,a:en}));
+if(m=="spk")return mix(s).map(([en,es])=>({q:en,sub:es,say:en,a:en,spk:1}));
+return mix(V.slice(0,VN[band()])).slice(0,8).map(v=>{const i=Math.random()<.5?1:2;return{q:`${i==1?"Pasado simple":"Participio"} de «${v[0]}» (${v[3]})`,a:v[i]}})}
+function start(m){R={m,q:make(m),i:0,ok:0};show()}
+const norm=s=>s.toLowerCase().replace(/’/g,"'").replace(/n't\b/g," not").replace(/\bi'm\b/g,"i am").replace(/[.,!?]/g,"").replace(/\s+/g," ").trim();
+function show(){const x=R.q[R.i];if(!x){if(R.ok==R.q.length&&R.m!="spk"){S.perfect++;save()}
+app.innerHTML=`<div class="c"><h1>¡Ronda terminada!</h1><p class="big">${R.ok} de ${R.q.length}</p><button class="p w" id="h">Volver al inicio</button></div>`;h.onclick=home;return}
+app.innerHTML=`<div class="row"><button id="h">Salir</button><span>${SK[R.m]}, ${R.i+1} de ${R.q.length}</span></div><div class="c"><h2>${esc(x.q)}</h2>${x.sub?`<p>${esc(x.sub)}</p>`:""}
+${x.say?`<button id="pl">🔊 Escuchar</button> <button id="sl">🐢 Despacio</button>`:""}<div id="in"></div><div id="fb" aria-live="polite"></div></div>`;
+h.onclick=home;if(x.say){pl.onclick=()=>say(x.say);sl.onclick=()=>say(x.say,.55);say(x.say)}
+const box=document.getElementById("in");
+if(x.spk){box.innerHTML=`<p>Repite la frase en voz alta. ¿Cómo te ha salido?</p><button class="w" data-v="1">😀 Bien</button><button class="w" data-v="0">🤔 Me cuesta</button>`;
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(SR){const b=document.createElement("button");b.className="p w";b.textContent="🎤 Probar micrófono";box.prepend(b);
+b.onclick=()=>{const r=new SR();r.lang="en-GB";r.onresult=e=>{const t=e.results[0][0].transcript;answer(norm(t)==norm(x.a),t)};r.onerror=e=>{b.textContent=`Micrófono no disponible (${e&&e.error||"error"}): usa los botones`};try{r.start();b.textContent="Te escucho…"}catch(e){r.onerror()}}}
+box.querySelectorAll("[data-v]").forEach(b=>b.onclick=()=>answer(b.dataset.v=="1",null,true))}
+else if(x.o){x.o.forEach(o=>{const b=document.createElement("button");b.className="w";b.textContent=o;b.onclick=()=>answer(o==x.a,o);box.append(b)})}
+else{box.innerHTML=`<form><input class="w" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Tu respuesta"><button class="p w">Comprobar</button></form>`;
+box.firstChild.onsubmit=e=>{e.preventDefault();const v=e.target[0].value;if(!v.trim())return;const n=norm(v);answer(n==norm(x.a)||x.a.split("/").includes(n),v)}}}
+function answer(ok,given,self){const x=R.q[R.i],d=S.days[day()]||={n:0,ok:0,pts:0,self:0};
+if(self){d.self++;const p=ok?3:1;S.pts+=p;d.pts+=p}else{const k=S.skill[R.m]||={n:0,ok:0};k.n++;d.n++;if(ok){k.ok++;d.ok++;S.pts+=10;d.pts+=10}else{S.errors.unshift({d:day(),m:R.m,q:x.say&&!x.o?x.a:x.q,a:x.a,g:given});S.errors.length=Math.min(S.errors.length,60)}}
+if(ok)R.ok++;save();
+document.querySelectorAll("#in button,#in input").forEach(e=>e.disabled=true);
+fb.innerHTML=`<p class="${ok?"ok":"no"}"><b>${self?"¡Anotado!":ok?"¡Correcto! +10":"Casi. La respuesta es: "+esc(x.a)}</b></p><button class="p w" id="nx">Siguiente</button>`;
+nx.onclick=()=>{R.i++;show()};nx.focus()}
+function gate(){app.innerHTML=`<button id="h">Volver</button><form class="c"><h2>${G.pin?"Escribe el PIN":"Crea un PIN de padres"}</h2><input class="w" type="password" inputmode="numeric" minlength="4" required aria-label="PIN"><button class="p w">Entrar</button><p id="er" class="no"></p></form>`;
+h.onclick=users;app.querySelector("form").onsubmit=e=>{e.preventDefault();const v=e.target[0].value;if(!G.pin){G.pin=v;save()}if(v==G.pin)panel();else er.textContent="PIN incorrecto. Prueba otra vez."}}
+function panel(){app.innerHTML=`<button id="h">Volver</button><h1>Zona de padres</h1>${G.users.map((u,i)=>`<div class="c row"><b>${esc(u.av)} ${esc(u.name)}</b><span><button data-s="${i}">Ver evolución</button> <button data-d="${i}" aria-label="Borrar">🗑️</button></span></div>`).join("")||"<p>Todavía no hay perfiles.</p>"}
+<button class="w" id="ex">Guardar copia de seguridad</button><label class="c" style="display:block">Restaurar una copia<input class="w" type="file" id="im" accept=".json"></label>`;
+h.onclick=users;
+app.querySelectorAll("[data-s]").forEach(b=>b.onclick=()=>{me=G.users[b.dataset.s];S=me.s;stats()});
+app.querySelectorAll("[data-d]").forEach(b=>b.onclick=()=>{if(confirm(`¿Borrar a ${G.users[b.dataset.d].name} y todo su progreso?`)){G.users.splice(b.dataset.d,1);save();panel()}});
+ex.onclick=()=>{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(G)],{type:"application/json"}));a.download="english-club-copia.json";a.click()};
+im.onchange=async()=>{try{const g=JSON.parse(await im.files[0].text());if(!Array.isArray(g.users))throw 0;if(confirm("Esto sustituye todos los perfiles actuales. ¿Continuar?")){G=g;save();panel()}}catch(e){alert("Ese archivo no es una copia válida.")}}}
+function stats(){const ds=[...Array(14)].map((_,i)=>S.days[day(13-i)]||{n:0,ok:0,self:0}),mx=Math.max(1,...ds.map(d=>d.n+d.self)),n=total("n");
+app.innerHTML=`<button id="h">Volver</button><h1>Evolución de ${esc(me.name)}</h1><div class="c">Ejercicios corregidos: <b>${n}</b><br>Acierto global: <b>${n?Math.round(total("ok")*100/n):0} %</b><br>Días practicados: <b>${Object.keys(S.days).length}</b></div>
+<div class="c"><h2>Actividad, 14 días</h2><div class="days">${ds.map(d=>`<b style="height:${(d.n+d.self)*100/mx}%" title="${d.n+d.self} ejercicios"></b>`).join("")}</div>
+<p>Acierto, últimos 7 días: ${pct(ds.slice(7))}. Semana anterior: ${pct(ds.slice(0,7))}.</p></div>
+<div class="c"><h2>Por destreza</h2>${Object.entries(SK).filter(([k])=>k!="spk").map(([k,v])=>{const s=S.skill[k],p=s?Math.round(s.ok*100/s.n):0;return`<p>${v}: ${s?p+" % de "+s.n:"sin datos"}</p><div class="bar"><b style="width:${p}%"></b></div>`}).join("")}</div>
+<div class="c"><h2>Últimos fallos</h2>${S.errors.slice(0,25).map(e=>`<p><b>${esc(e.q)}</b><br><span class="no">${esc(e.g)}</span> → <span class="ok">${esc(e.a)}</span><br><small>${SK[e.m]}, ${e.d}</small></p>`).join("")||"Todavía no hay fallos registrados."}</div>`;h.onclick=panel}
+function pct(a){const n=a.reduce((s,d)=>s+d.n,0);return n?Math.round(a.reduce((s,d)=>s+d.ok,0)*100/n)+" %":"sin datos"}
+users();
+</script></body></html>
