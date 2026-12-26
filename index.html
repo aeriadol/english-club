@@ -19,7 +19,12 @@ button{cursor:pointer;font-weight:700}:focus-visible{outline:3px solid var(--red
 .ok{color:var(--ok)}.no{color:var(--red)}.bar{height:10px;background:var(--line);border-radius:9px;overflow:hidden}.bar b{display:block;height:100%;background:var(--ok)}
 .days{display:flex;gap:3px;height:90px;align-items:flex-end}.days b{flex:1;background:var(--ink);min-height:2px;border-radius:3px}
 </style></head><body><main id="app"></main>
-<script>
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/12.4.0/firebase-app.js";
+import {getAuth,onAuthStateChanged,signInWithEmailAndPassword,sendPasswordResetEmail,signOut} from "https://www.gstatic.com/firebasejs/12.4.0/firebase-auth.js";
+import {getFirestore,doc,getDoc,setDoc,collection,getDocs} from "https://www.gstatic.com/firebasejs/12.4.0/firebase-firestore.js";
+const fapp=initializeApp({apiKey:"AIzaSyC4rahK5IkOt5jXVMeHknFnwUIcWEFBFs0",authDomain:"englishclub-37d51.firebaseapp.com",projectId:"englishclub-37d51",storageBucket:"englishclub-37d51.firebasestorage.app",messagingSenderId:"192189345709",appId:"1:192189345709:web:84dcdb76e1c26ade9bbb24"});
+const auth=getAuth(fapp),db=getFirestore(fapp);
 const COURSES=["1º Primaria","2º Primaria","3º Primaria","4º Primaria","5º Primaria","6º Primaria","1º ESO","2º ESO","3º ESO","4º ESO","1º Bachillerato","2º Bachillerato"];
 // Por nivel: vocabulario | frases (inglés=español) | gramática (pregunta=correcta=mal=mal)
 const L=[
@@ -49,17 +54,19 @@ const app=document.getElementById("app");
 const esc=s=>String(s).replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
 const day=(n=0)=>{const d=new Date();d.setDate(d.getDate()-n);return d.toLocaleDateString("sv")};
 const fresh=c=>({course:c,pts:0,days:{},skill:{},errors:[],perfect:0});
-let G={pin:"",users:[]},S=fresh(0),me=null;
-try{const g=JSON.parse(localStorage.getItem("ec2"));if(g&&g.users)G=g}catch(e){}
-function save(){try{localStorage.setItem("ec2",JSON.stringify(G))}catch(e){alert("No se ha podido guardar el progreso en este navegador.")}}
-function users(){R=null;me=null;
-app.innerHTML=`<h1>¿Quién va a practicar?</h1><div class="g">${G.users.map((u,i)=>`<button data-u="${i}"><span class="big">${esc(u.av)}</span><br>${esc(u.name)}</button>`).join("")}</div>
-<form class="c"><h2>Nuevo jugador</h2><input class="w" id="nm" placeholder="Nombre" maxlength="20" required aria-label="Nombre"><select class="w" id="av" aria-label="Avatar">${["🦊","🐼","🦁","🐸","🦄","🐙","🚀","⚽"].map(a=>`<option>${a}</option>`).join("")}</select><select class="w" id="nc" aria-label="Curso">${COURSES.map((c,i)=>`<option value="${i}">${c}</option>`).join("")}</select><button class="p w">Crear perfil</button></form>
-<button class="w" id="fam">👨‍👩‍👧 Zona de padres</button>`;
-app.querySelectorAll("[data-u]").forEach(b=>b.onclick=()=>pick(+b.dataset.u));
-app.querySelector("form").onsubmit=e=>{e.preventDefault();if(!nm.value.trim())return;G.users.push({name:nm.value.trim(),av:av.value,s:fresh(+nc.value)});save();pick(G.users.length-1)};
-fam.onclick=gate}
-function pick(i){me=G.users[i];S=me.s;home()}
+let S=fresh(0),me=null,mine=null,ref=null,admin=false;
+function save(){setDoc(ref,JSON.parse(JSON.stringify(mine))).catch(()=>alert("No se ha podido guardar en la nube. Revisa la conexión."))}
+function login(){R=null;
+app.innerHTML=`<h1>English Club</h1><form class="c"><input class="w" id="em" type="email" placeholder="Correo" autocomplete="username" required aria-label="Correo"><input class="w" id="pw" type="password" placeholder="Contraseña" autocomplete="current-password" required aria-label="Contraseña"><button class="p w">Entrar</button><button type="button" class="w" id="rs">He olvidado la contraseña</button><p id="er" role="status"></p></form>`;
+app.querySelector("form").onsubmit=e=>{e.preventDefault();er.textContent="Entrando…";signInWithEmailAndPassword(auth,em.value.trim(),pw.value).catch(x=>{er.textContent=`No se ha podido entrar (${x.code}).`})};
+rs.onclick=()=>{if(!em.value){er.textContent="Escribe primero el correo.";return}sendPasswordResetEmail(auth,em.value.trim()).then(()=>er.textContent="Si la cuenta existe, recibirás un correo.").catch(x=>er.textContent=`Error (${x.code}).`)}}
+function setup(){let old=[];try{old=JSON.parse(localStorage.getItem("ec2")).users||[]}catch(e){}
+app.innerHTML=`<h1>Crea tu perfil</h1><form class="c"><input class="w" id="nm" placeholder="Apodo" maxlength="20" required aria-label="Apodo"><select class="w" id="av" aria-label="Avatar">${["🦊","🐼","🦁","🐸","🦄","🐙","🚀","⚽"].map(a=>`<option>${a}</option>`).join("")}</select><select class="w" id="nc" aria-label="Curso">${COURSES.map((c,i)=>`<option value="${i}">${c}</option>`).join("")}</select>${old.length?`<label>Recuperar progreso de este dispositivo<select class="w" id="ol"><option value="">Empezar de cero</option>${old.map((u,i)=>`<option value="${i}">${esc(u.name)}</option>`).join("")}</select></label>`:""}<button class="p w">Empezar</button></form>`;
+app.querySelector("form").onsubmit=e=>{e.preventDefault();const o=old.length&&ol.value!==""?old[ol.value].s:null;mine={name:nm.value.trim()||"Alumno",av:av.value,s:o||fresh(+nc.value)};me=mine;S=me.s;save();home()}}
+async function load(u){app.innerHTML="<p>Cargando…</p>";ref=doc(db,"progreso",u.uid);
+try{const snap=await getDoc(ref);try{await getDocs(collection(db,"progreso"));admin=true}catch(e){admin=false}
+if(!snap.exists())return setup();mine=snap.data();me=mine;S=me.s;home()}
+catch(e){app.innerHTML=`<p>No se ha podido cargar el progreso (${esc(e.code||e.message)}).</p><button class="p w" id="re">Reintentar</button>`;re.onclick=()=>load(u)}}
 const band=()=>Math.floor(S.course/2);
 const list=i=>L[band()][i].split(";").map(x=>x.split("="));
 const mix=a=>a.map(x=>[Math.random(),x]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
@@ -75,8 +82,8 @@ app.innerHTML=`<div class="row"><h1>${esc(me.av)} ${esc(me.name)}</h1><select id
 <div class="c"><div class="row big"><span>🔥 ${streak()} días</span><span>⭐ ${S.pts} puntos</span></div><div class="week">${w.map(n=>`<i class="${S.days[day(n)]?"on":""}">${"DLMXJVS"[new Date(day(n)+"T12:00").getDay()]}</i>`).join("")}</div></div>
 <div class="g">${Object.entries(SK).map(([k,v],i)=>`<button data-m="${k}" class="${i?"":"p"}">${["🧩","✏️","🎧","📝","🎤","🔁"][i]}<br>${v}</button>`).join("")}</div>
 <h2>Logros</h2><div class="c">${ACH.map(([n,f])=>`<div style="opacity:${f()?1:.5}">${f()?n:"🔒 "+n.slice(3)}</div>`).join("")}</div>
-<button class="w" id="sw">Cambiar de jugador</button>`;
-co.onchange=()=>{S.course=+co.value;save()};sw.onclick=users;
+<button class="w" id="sw">Cerrar sesión</button>${admin?`<button class="w" id="fam">👨‍👩‍👧 Zona de padres</button>`:""}`;
+co.onchange=()=>{S.course=+co.value;save()};sw.onclick=()=>signOut(auth);if(admin)fam.onclick=panel;
 app.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>start(b.dataset.m))}
 let R=null;
 function make(m){const s=list(1);
@@ -107,15 +114,12 @@ if(ok)R.ok++;save();
 document.querySelectorAll("#in button,#in input").forEach(e=>e.disabled=true);
 fb.innerHTML=`<p class="${ok?"ok":"no"}"><b>${self?"¡Anotado!":ok?"¡Correcto! +10":"Casi. La respuesta es: "+esc(x.a)}</b></p><button class="p w" id="nx">Siguiente</button>`;
 nx.onclick=()=>{R.i++;show()};nx.focus()}
-function gate(){app.innerHTML=`<button id="h">Volver</button><form class="c"><h2>${G.pin?"Escribe el PIN":"Crea un PIN de padres"}</h2><input class="w" type="password" inputmode="numeric" minlength="4" required aria-label="PIN"><button class="p w">Entrar</button><p id="er" class="no"></p></form>`;
-h.onclick=users;app.querySelector("form").onsubmit=e=>{e.preventDefault();const v=e.target[0].value;if(!G.pin){G.pin=v;save()}if(v==G.pin)panel();else er.textContent="PIN incorrecto. Prueba otra vez."}}
-function panel(){app.innerHTML=`<button id="h">Volver</button><h1>Zona de padres</h1>${G.users.map((u,i)=>`<div class="c row"><b>${esc(u.av)} ${esc(u.name)}</b><span><button data-s="${i}">Ver evolución</button> <button data-d="${i}" aria-label="Borrar">🗑️</button></span></div>`).join("")||"<p>Todavía no hay perfiles.</p>"}
-<button class="w" id="ex">Guardar copia de seguridad</button><label class="c" style="display:block">Restaurar una copia<input class="w" type="file" id="im" accept=".json"></label>`;
-h.onclick=users;
-app.querySelectorAll("[data-s]").forEach(b=>b.onclick=()=>{me=G.users[b.dataset.s];S=me.s;stats()});
-app.querySelectorAll("[data-d]").forEach(b=>b.onclick=()=>{if(confirm(`¿Borrar a ${G.users[b.dataset.d].name} y todo su progreso?`)){G.users.splice(b.dataset.d,1);save();panel()}});
-ex.onclick=()=>{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(G)],{type:"application/json"}));a.download="english-club-copia.json";a.click()};
-im.onchange=async()=>{try{const g=JSON.parse(await im.files[0].text());if(!Array.isArray(g.users))throw 0;if(confirm("Esto sustituye todos los perfiles actuales. ¿Continuar?")){G=g;save();panel()}}catch(e){alert("Ese archivo no es una copia válida.")}}}
+async function panel(){R=null;app.innerHTML="<p>Cargando…</p>";
+try{const all=(await getDocs(collection(db,"progreso"))).docs.map(d=>d.data());
+app.innerHTML=`<button id="h">Volver</button><h1>Zona de padres</h1>${all.map((u,i)=>`<div class="c row"><b>${esc(u.av)} ${esc(u.name)}</b><button data-s="${i}">Ver evolución</button></div>`).join("")}`;
+app.querySelectorAll("[data-s]").forEach(b=>b.onclick=()=>{me=all[b.dataset.s];S={...fresh(0),...me.s};stats()})}
+catch(e){app.innerHTML=`<p>No se han podido cargar los perfiles.</p><button id="h">Volver</button>`}
+h.onclick=()=>{me=mine;S=me.s;home()}}
 function stats(){const ds=[...Array(14)].map((_,i)=>S.days[day(13-i)]||{n:0,ok:0,self:0}),mx=Math.max(1,...ds.map(d=>d.n+d.self)),n=total("n");
 app.innerHTML=`<button id="h">Volver</button><h1>Evolución de ${esc(me.name)}</h1><div class="c">Ejercicios corregidos: <b>${n}</b><br>Acierto global: <b>${n?Math.round(total("ok")*100/n):0} %</b><br>Días practicados: <b>${Object.keys(S.days).length}</b></div>
 <div class="c"><h2>Actividad, 14 días</h2><div class="days">${ds.map(d=>`<b style="height:${(d.n+d.self)*100/mx}%" title="${d.n+d.self} ejercicios"></b>`).join("")}</div>
@@ -123,5 +127,6 @@ app.innerHTML=`<button id="h">Volver</button><h1>Evolución de ${esc(me.name)}</
 <div class="c"><h2>Por destreza</h2>${Object.entries(SK).filter(([k])=>k!="spk").map(([k,v])=>{const s=S.skill[k],p=s?Math.round(s.ok*100/s.n):0;return`<p>${v}: ${s?p+" % de "+s.n:"sin datos"}</p><div class="bar"><b style="width:${p}%"></b></div>`}).join("")}</div>
 <div class="c"><h2>Últimos fallos</h2>${S.errors.slice(0,25).map(e=>`<p><b>${esc(e.q)}</b><br><span class="no">${esc(e.g)}</span> → <span class="ok">${esc(e.a)}</span><br><small>${SK[e.m]}, ${e.d}</small></p>`).join("")||"Todavía no hay fallos registrados."}</div>`;h.onclick=panel}
 function pct(a){const n=a.reduce((s,d)=>s+d.n,0);return n?Math.round(a.reduce((s,d)=>s+d.ok,0)*100/n)+" %":"sin datos"}
-users();
+onAuthStateChanged(auth,u=>{if(u)load(u);else{mine=me=null;admin=false;login()}});
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&!R&&auth.currentUser&&document.getElementById("co"))load(auth.currentUser)});
 </script></body></html>
