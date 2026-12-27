@@ -19,7 +19,8 @@ button{cursor:pointer;font-weight:700}:focus-visible{outline:3px solid var(--red
 .week{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;text-align:center}.week i{display:grid;place-items:center;aspect-ratio:1;border-radius:50%;border:2px dashed var(--line);font-style:normal}.week i.on{background:var(--sun);border-style:solid;color:#1d2a6b}
 .ok{color:var(--ok)}.no{color:var(--red)}.bar{height:10px;background:var(--line);border-radius:9px;overflow:hidden}.bar b{display:block;height:100%;background:var(--ok)}
 .days{display:flex;gap:3px;height:90px;align-items:flex-end}.days b{flex:1;background:var(--ink);min-height:2px;border-radius:3px}
-</style></head><body><main id="app"></main>
+</style></head><body><p style="margin:0;padding:6px;text-align:center;font-size:13px">Versión 12</p>
+<main id="app"></main>
 <script src="contenido.js"></script>
 <script src="unidades.js"></script>
 <script src="curriculo.js"></script>
@@ -157,14 +158,14 @@ nx.onclick=()=>{R.i++;show()};nx.focus()}
 async function panel(){R=null;app.innerHTML="<p>Cargando…</p>";
 try{const docs=(await getDocs(collection(db,"progreso"))).docs,all=docs.map(d=>d.data());
 app.innerHTML=`<button id="h">Volver</button><h1>Zona de padres</h1>${all.map((u,i)=>`<div class="c row"><b>${esc(u.av)} ${esc(u.name)}</b><span><button data-s="${i}">Ver evolución</button> <button data-r="${i}">Borrar datos</button></span></div>`).join("")}`;
-app.querySelectorAll("[data-s]").forEach(b=>b.onclick=()=>{me=all[b.dataset.s];S={...fresh(0),...me.s};stats()})}
-catch(e){app.innerHTML=`<p>No se han podido cargar los perfiles.</p><button id="h">Volver</button>`}
+app.querySelectorAll("[data-s]").forEach(b=>b.onclick=()=>{me=all[b.dataset.s];S={...fresh(0),...me.s};stats()})
 app.querySelectorAll("[data-r]").forEach(b=>b.onclick=()=>{const u=all[b.dataset.r],ref=docs[b.dataset.r].ref;
 app.innerHTML=`<div class="c"><h2>¿Borrar la evolución de ${esc(u.name)}?</h2><p>Se pierden puntos, rachas, logros, estadísticas y fallos. No se puede deshacer.</p><button class="w no" id="si">Sí, borrar</button><button class="p w" id="nb">Cancelar</button><p id="er" role="status"></p></div>`;
 nb.onclick=panel;
 si.onclick=async()=>{si.disabled=nb.disabled=true;er.textContent="Borrando…";
 try{await setDoc(ref,{name:u.name,av:u.av,s:fresh(u.s.course)});er.textContent="Datos borrados.";nb.textContent="Volver"}
-catch(e){er.textContent=`No se han podido borrar (${e.code||e.message}).`;si.disabled=false}nb.disabled=false}});
+catch(e){er.textContent=`No se han podido borrar (${e.code||e.message}).`;si.disabled=false}nb.disabled=false}});}
+catch(e){app.innerHTML=`<p>No se han podido cargar los perfiles.</p><button id="h">Volver</button>`}
 h.onclick=()=>{me=mine;S=me.s;home()}}
 function stats(){const ds=[...Array(14)].map((_,i)=>S.days[day(13-i)]||{n:0,ok:0,self:0}),mx=Math.max(1,...ds.map(d=>d.n+d.self)),n=total("n");
 app.innerHTML=`<button id="h">Volver</button><h1>Evolución de ${esc(me.name)}</h1><div class="c">Ejercicios corregidos: <b>${n}</b><br>Acierto global: <b>${n?Math.round(total("ok")*100/n):0} %</b><br>Días practicados: <b>${Object.keys(S.days).length}</b></div>
