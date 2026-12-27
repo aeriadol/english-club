@@ -86,7 +86,8 @@ function home(){R=null;const w=[6,5,4,3,2,1,0];
 app.innerHTML=`<div class="row"><h1>${esc(me.av)} ${esc(me.name)}</h1><select id="co" aria-label="Curso">${COURSES.map((c,i)=>`<option value="${i}"${i==S.course?" selected":""}>${c}</option>`).join("")}</select></div>
 ${units()?`<select class="w" id="un" aria-label="Unidad"><option value="-1">Todas las unidades</option>${units().map((u,i)=>`<option value="${i}"${i===S.unit?" selected":""}>${u[0]}</option>`).join("")}</select>`:""}
 <div class="c"><div class="row big"><span>🔥 ${streak()} días</span><span>⭐ ${S.pts} puntos</span></div><div class="week">${w.map(n=>`<i class="${S.days[day(n)]?"on":""}">${"DLMXJVS"[new Date(day(n)+"T12:00").getDay()]}</i>`).join("")}</div></div>
-<div class="g">${Object.entries(SK).map(([k,v],i)=>`<button data-m="${k}" class="${i?"":"p"}">${["🧩","✏️","🎧","📝","🎤","🔁"][i]}<br>${v}</button>`).join("")}</div>
+<button class="p w" data-m="day">📅 Reto diario: 10 preguntas ${S.days[day()]?.reto?"✅":""}</button><button class="w" data-m="exam">🎓 Simulacro de examen: 20 preguntas</button>
+<div class="g">${Object.entries(SK).map(([k,v],i)=>`<button data-m="${k}" class="">${["🧩","✏️","🎧","📝","🎤","🔁"][i]}<br>${v}</button>`).join("")}</div>
 <h2>Logros</h2><div class="c">${ACH.map(([n,f])=>`<div style="opacity:${f()?1:.5}">${f()?n:"🔒 "+n.slice(3)}</div>`).join("")}</div>
 <button class="w" id="sw">Cerrar sesión</button>${admin?`<button class="w" id="fam">👨‍👩‍👧 Zona de padres</button>`:""}`;
 co.onchange=()=>{S.course=+co.value;delete S.unit;save();home()};if(units())un.onchange=()=>{S.unit=+un.value;save()};sw.onclick=()=>signOut(auth);if(admin)fam.onclick=panel;
@@ -99,11 +100,20 @@ if(m=="lis")return mix(s).slice(0,8).map(([en,es])=>band()<1?{q:"Escucha y elige
 if(m=="wri")return mix(s).slice(0,8).map(([en,es])=>({q:`Escribe en inglés: «${es}»`,a:en}));
 if(m=="spk")return mix(s).slice(0,8).map(([en,es])=>({q:en,sub:es,say:en,a:en,spk:1}));
 return mix(V.slice(0,VN[band()])).slice(0,8).map(v=>{const i=Math.random()<.5?1:2;return{q:`${i==1?"Pasado simple":"Participio"} de «${v[0]}» (${v[3]})`,a:v[i]}})}
-function start(m){R={m,q:make(m),i:0,ok:0};show()}
+const TT={...SK,day:"Reto diario",exam:"Simulacro de examen"};
+function mixed(n){const types=["voc","gra","lis","wri"];if(S.course>=4)types.push("ver");
+const pools=types.map(m=>make(m).map(x=>({...x,m}))),out=[];
+for(let i=0;out.length<n&&pools.some(p=>p[i]);i++)for(const p of pools)if(p[i]&&out.length<n)out.push(p[i]);
+return mix(out)}
+function start(m){R={m,q:m=="day"?mixed(10):m=="exam"?mixed(20):make(m),i:0,ok:0,rev:[]};show()}
 const norm=s=>s.toLowerCase().replace(/’/g,"'").replace(/\bcan't\b/g,"cannot").replace(/n't\b/g," not").replace(/\bi'd\b/g,"i would").replace(/\b(it|there|what)'s\b/g,"$1 is").replace(/\bi'm\b/g,"i am").replace(/[.,!?]/g,"").replace(/\s+/g," ").trim();
-function show(){const x=R.q[R.i];if(!x){if(R.ok==R.q.length&&R.m!="spk"){S.perfect++;save()}
+function finish(){const n=R.q.length,d=S.days[day()],nota=(R.ok*10/n).toFixed(1).replace(".",",");
+if(R.m=="exam")(S.exams||=[]).unshift({d:day(),nota,ok:R.ok,n,u:units()?.[S.unit]?.[0]||"Todo el curso"});if(S.exams)S.exams.length=Math.min(S.exams.length,30);
+if(R.m=="day"&&d)d.reto=true;save();
+app.innerHTML=`<div class="c"><h1>¡Examen terminado!</h1><p class="big">Nota: ${nota} (${R.ok} de ${n})</p>${R.rev.filter(r=>!r.ok).map(r=>`<p><b>${esc(r.q)}</b><br><span class="no">${esc(r.g)}</span> → <span class="ok">${esc(r.a)}</span></p>`).join("")}<button class="p w" id="h">Volver al inicio</button></div>`;h.onclick=home}
+function show(){const x=R.q[R.i];if(!x){if(R.m=="exam")return finish();if(R.m=="day"){const d=S.days[day()];if(d){d.reto=true;save()}}if(R.ok==R.q.length&&R.m!="spk"){S.perfect++;save()}
 app.innerHTML=`<div class="c"><h1>¡Ronda terminada!</h1><p class="big">${R.ok} de ${R.q.length}</p><button class="p w" id="h">Volver al inicio</button></div>`;h.onclick=home;return}
-app.innerHTML=`<div class="row"><button id="h">Salir</button><span>${SK[R.m]}, ${R.i+1} de ${R.q.length}</span></div><div class="c"><h2>${esc(x.q)}</h2>${x.sub?`<p>${esc(x.sub)}</p>`:""}
+app.innerHTML=`<div class="row"><button id="h">Salir</button><span>${TT[R.m]}, ${R.i+1} de ${R.q.length}</span></div><div class="c"><h2>${esc(x.q)}</h2>${x.sub?`<p>${esc(x.sub)}</p>`:""}
 ${x.say?`<button id="pl">🔊 Escuchar</button> <button id="sl">🐢 Despacio</button>`:""}<div id="in"></div><div id="fb" aria-live="polite"></div></div>`;
 h.onclick=home;if(x.say){pl.onclick=()=>say(x.say);sl.onclick=()=>say(x.say,.55);say(x.say)}
 const box=document.getElementById("in");
@@ -115,8 +125,9 @@ else if(x.o){x.o.forEach(o=>{const b=document.createElement("button");b.classNam
 else{box.innerHTML=`<form><input class="w" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Tu respuesta"><button class="p w">Comprobar</button></form>`;
 box.firstChild.onsubmit=e=>{e.preventDefault();const v=e.target[0].value;if(!v.trim())return;const n=norm(v);answer(n==norm(x.a)||x.a.split("/").includes(n),v)}}}
 function answer(ok,given,self){const x=R.q[R.i],d=S.days[day()]||={n:0,ok:0,pts:0,self:0};
-if(self){d.self++;const p=ok?3:1;S.pts+=p;d.pts+=p}else{const k=S.skill[R.m]||={n:0,ok:0};k.n++;d.n++;if(ok){k.ok++;d.ok++;S.pts+=10;d.pts+=10}else{S.errors.unshift({d:day(),m:R.m,q:x.say&&!x.o?x.a:x.q,a:x.a,g:given});S.errors.length=Math.min(S.errors.length,60)}}
+if(self){d.self++;const p=ok?3:1;S.pts+=p;d.pts+=p}else{const m=x.m||R.m,k=S.skill[m]||={n:0,ok:0};k.n++;d.n++;if(ok){k.ok++;d.ok++;S.pts+=10;d.pts+=10}else{S.errors.unshift({d:day(),m,q:x.say&&!x.o?x.a:x.q,a:x.a,g:given});S.errors.length=Math.min(S.errors.length,60)}}
 if(ok)R.ok++;save();
+if(R.m=="exam"){R.rev.push({ok,q:x.say&&!x.o?"Dictado":x.q,g:given,a:x.a});R.i++;show();return}
 document.querySelectorAll("#in button,#in input").forEach(e=>e.disabled=true);
 fb.innerHTML=`<p class="${ok?"ok":"no"}"><b>${self?"¡Anotado!":ok?"¡Correcto! +10":"Casi. La respuesta es: "+esc(x.a)}</b></p><button class="p w" id="nx">Siguiente</button>`;
 nx.onclick=()=>{R.i++;show()};nx.focus()}
@@ -134,6 +145,7 @@ app.innerHTML=`<button id="h">Volver</button><h1>Evolución de ${esc(me.name)}</
 <div class="c"><h2>Actividad, 14 días</h2><div class="days">${ds.map(d=>`<b style="height:${(d.n+d.self)*100/mx}%" title="${d.n+d.self} ejercicios"></b>`).join("")}</div>
 <p>Acierto, últimos 7 días: ${pct(ds.slice(7))}. Semana anterior: ${pct(ds.slice(0,7))}.</p></div>
 <div class="c"><h2>Por destreza</h2>${Object.entries(SK).filter(([k])=>k!="spk").map(([k,v])=>{const s=S.skill[k],p=s?Math.round(s.ok*100/s.n):0;return`<p>${v}: ${s?p+" % de "+s.n:"sin datos"}</p><div class="bar"><b style="width:${p}%"></b></div>`}).join("")}</div>
+<div class="c"><h2>Simulacros de examen</h2>${(S.exams||[]).map(e=>`<p><b>${e.nota}</b> (${e.ok} de ${e.n}), ${e.d}<br><small>${esc(e.u)}</small></p>`).join("")||"Todavía no hay ninguno."}</div>
 <div class="c"><h2>Últimos fallos</h2>${S.errors.slice(0,25).map(e=>`<p><b>${esc(e.q)}</b><br><span class="no">${esc(e.g)}</span> → <span class="ok">${esc(e.a)}</span><br><small>${SK[e.m]}, ${e.d}</small></p>`).join("")||"Todavía no hay fallos registrados."}</div>`;h.onclick=panel}
 function pct(a){const n=a.reduce((s,d)=>s+d.n,0);return n?Math.round(a.reduce((s,d)=>s+d.ok,0)*100/n)+" %":"sin datos"}
 onAuthStateChanged(auth,u=>{if(unsub){unsub();unsub=null}if(u)load(u);else{mine=me=null;admin=false;login()}});
