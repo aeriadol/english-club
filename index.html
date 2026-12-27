@@ -159,9 +159,12 @@ try{const docs=(await getDocs(collection(db,"progreso"))).docs,all=docs.map(d=>d
 app.innerHTML=`<button id="h">Volver</button><h1>Zona de padres</h1>${all.map((u,i)=>`<div class="c row"><b>${esc(u.av)} ${esc(u.name)}</b><span><button data-s="${i}">Ver evolución</button> <button data-r="${i}">Borrar datos</button></span></div>`).join("")}`;
 app.querySelectorAll("[data-s]").forEach(b=>b.onclick=()=>{me=all[b.dataset.s];S={...fresh(0),...me.s};stats()})}
 catch(e){app.innerHTML=`<p>No se han podido cargar los perfiles.</p><button id="h">Volver</button>`}
-app.querySelectorAll("[data-r]").forEach(b=>b.onclick=async()=>{const i=b.dataset.r,u=all[i];
-if(!confirm(`¿Borrar la evolución de ${u.name}? Se pierden puntos, rachas, logros y fallos. No se puede deshacer.`))return;
-try{await setDoc(docs[i].ref,{name:u.name,av:u.av,s:fresh(u.s.course)});alert("Datos borrados.");panel()}catch(e){alert(`No se han podido borrar (${e.code}).`)}});
+app.querySelectorAll("[data-r]").forEach(b=>b.onclick=()=>{const u=all[b.dataset.r],ref=docs[b.dataset.r].ref;
+app.innerHTML=`<div class="c"><h2>¿Borrar la evolución de ${esc(u.name)}?</h2><p>Se pierden puntos, rachas, logros, estadísticas y fallos. No se puede deshacer.</p><button class="w no" id="si">Sí, borrar</button><button class="p w" id="nb">Cancelar</button><p id="er" role="status"></p></div>`;
+nb.onclick=panel;
+si.onclick=async()=>{si.disabled=nb.disabled=true;er.textContent="Borrando…";
+try{await setDoc(ref,{name:u.name,av:u.av,s:fresh(u.s.course)});er.textContent="Datos borrados.";nb.textContent="Volver"}
+catch(e){er.textContent=`No se han podido borrar (${e.code||e.message}).`;si.disabled=false}nb.disabled=false}});
 h.onclick=()=>{me=mine;S=me.s;home()}}
 function stats(){const ds=[...Array(14)].map((_,i)=>S.days[day(13-i)]||{n:0,ok:0,self:0}),mx=Math.max(1,...ds.map(d=>d.n+d.self)),n=total("n");
 app.innerHTML=`<button id="h">Volver</button><h1>Evolución de ${esc(me.name)}</h1><div class="c">Ejercicios corregidos: <b>${n}</b><br>Acierto global: <b>${n?Math.round(total("ok")*100/n):0} %</b><br>Días practicados: <b>${Object.keys(S.days).length}</b></div>
