@@ -23,6 +23,7 @@ button{cursor:pointer;font-weight:700}:focus-visible{outline:3px solid var(--red
 <script src="contenido.js"></script>
 <script src="unidades.js"></script>
 <script src="curriculo.js"></script>
+<script src="banco.js"></script>
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/12.4.0/firebase-app.js";
 import {getAuth,onAuthStateChanged,signInWithEmailAndPassword,sendPasswordResetEmail,signOut} from "https://www.gstatic.com/firebasejs/12.4.0/firebase-auth.js";
@@ -74,7 +75,24 @@ if(unsub)unsub();unsub=onSnapshot(ref,n=>{if(!n.exists()||n.metadata.hasPendingW
 catch(e){app.innerHTML=`<p>No se ha podido cargar el progreso (${esc(e.code||e.message)}).</p><button class="p w" id="re">Reintentar</button>`;re.onclick=()=>load(u)}}
 const band=()=>Math.floor(S.course/2);
 const units=()=>window.UNITS?.[S.course];
-const list=i=>{const u=units(),r=u?(u[S.unit]?[u[S.unit]]:u).map(x=>x[i+1]).join(";"):(window.CUR?.[S.course]||L[band()])[i];return r.split(";").map(x=>x.split("="))};
+const list=i=>{const u=units(),sel=u&&u[S.unit],r=u?(sel?[sel]:u).map(x=>x[i+1]).join(";"):(window.CUR?.[S.course]||L[band()])[i];
+let out=r.split(";").map(x=>x.split("="));
+if(!sel&&window.BANK){const b=band();out=out.concat(i==0?BANK.words[b].split(";").map(x=>x.split("=")):i==1?BANK.gen(b).s:BANK.gen(b).g)}
+return i<2?[...new Map(out.map(x=>[x[0],x])).values()]:out};
+const num=()=>Math.floor(Date.parse(day())/864e5);
+const read=k=>{try{return JSON.parse(S[k]||"{}")}catch(e){return{}}};
+const key=(x,m)=>{let h=5381;for(const c of m+"|"+(x.say||x.q)+"|"+x.a)h=h*33+c.charCodeAt(0)>>>0;return h.toString(36)};
+// primero lo no visto; después, lo que más tiempo lleva pendiente
+function pick(pool,m,n){const seen=read("seen"),wait=[1,4,10,21,45];
+return mix(pool).map(x=>{const v=seen[key(x,m)];return[v===undefined?1e9:num()-Math.floor(v/10)-wait[v%10],x]}).sort((a,b)=>b[0]-a[0]).slice(0,n).map(y=>y[1])}
+function track(x,m,ok){const k=x.k||key(x,m),t=num(),seen=read("seen"),rev=read("rev"),v=seen[k];
+delete seen[k];seen[k]=t*10+(ok?Math.min(v===undefined?1:v%10+1,4):0);
+for(const old of Object.keys(seen).slice(0,-4000))delete seen[old];
+const e=rev[k];
+if(!ok)rev[k]={m,x:{q:x.q,a:x.a,o:x.o,say:x.say},s:0,due:t+3};
+else if(e&&e.due<=t){e.s++;if(e.s>=3){delete rev[k];S.done=(S.done||0)+1}else e.due=t+[3,5,7][e.s]}
+S.seen=JSON.stringify(seen);S.rev=JSON.stringify(rev)}
+const dueList=()=>Object.entries(read("rev")).filter(([,e])=>e.due<=num()).sort((a,b)=>a[1].due-b[1].due);
 const mix=a=>a.map(x=>[Math.random(),x]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
 function streak(){let i=S.days[day()]?0:1,n=0;while(S.days[day(i++)])n++;return n}
 const total=k=>Object.values(S.days).reduce((a,d)=>a+d[k],0);
@@ -88,25 +106,29 @@ app.innerHTML=`<div class="row"><h1>${esc(me.av)} ${esc(me.name)}</h1><select id
 ${units()?`<select class="w" id="un" aria-label="Unidad"><option value="-1">Todas las unidades</option>${units().map((u,i)=>`<option value="${i}"${i===S.unit?" selected":""}>${u[0]}</option>`).join("")}</select>`:""}
 <div class="c"><div class="row big"><span>🔥 ${streak()} días</span><span>⭐ ${S.pts} puntos</span></div><div class="week">${w.map(n=>`<i class="${S.days[day(n)]?"on":""}">${"DLMXJVS"[new Date(day(n)+"T12:00").getDay()]}</i>`).join("")}</div></div>
 <button class="p w" data-m="day">📅 Reto diario: 10 preguntas ${S.days[day()]?.reto?"✅":""}</button><button class="w" data-m="exam">🎓 Simulacro de examen: 20 preguntas</button>
+<button class="w" data-m="rev">🩹 Repasar errores: ${dueList().length} para hoy (${Object.keys(read("rev")).length} en total)</button>
 <div class="g">${Object.entries(SK).map(([k,v],i)=>`<button data-m="${k}" class="">${["🧩","✏️","🎧","📝","🎤","🔁"][i]}<br>${v}</button>`).join("")}</div>
 <h2>Logros</h2><div class="c">${ACH.map(([n,f])=>`<div style="opacity:${f()?1:.5}">${f()?n:"🔒 "+n.slice(3)}</div>`).join("")}</div>
 <button class="w" id="sw">Cerrar sesión</button>${admin?`<button class="w" id="fam">👨‍👩‍👧 Zona de padres</button>`:""}`;
 co.onchange=()=>{S.course=+co.value;delete S.unit;save();home()};if(units())un.onchange=()=>{S.unit=+un.value;save()};sw.onclick=()=>signOut(auth);if(admin)fam.onclick=panel;
 app.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>start(b.dataset.m))}
 let R=null;
-function make(m){const s=list(1);
-if(m=="voc"){const v=list(0);return mix(v).slice(0,8).map(([en,es])=>({q:`¿Qué significa «${en}»?`,a:es,o:mix([es,...mix(v.filter(x=>x[0]!=en)).slice(0,2).map(x=>x[1])])}))}
-if(m=="gra")return mix(list(2)).slice(0,8).map(([q,a,...w])=>({q,a,o:mix([a,...w])}));
-if(m=="lis")return mix(s).slice(0,8).map(([en,es])=>band()<1?{q:"Escucha y elige",say:en,a:es,o:mix([es,...mix(s.filter(x=>x[0]!=en)).slice(0,2).map(x=>x[1])])}:{q:"Escucha y escribe la frase en inglés",say:en,a:en});
-if(m=="wri")return mix(s).slice(0,8).map(([en,es])=>({q:`Escribe en inglés: «${es}»`,a:en}));
-if(m=="spk")return mix(s).slice(0,8).map(([en,es])=>({q:en,sub:es,say:en,a:en,spk:1}));
-return mix(V.slice(0,VN[band()])).slice(0,8).map(v=>{const i=Math.random()<.5?1:2;return{q:`${i==1?"Pasado simple":"Participio"} de «${v[0]}» (${v[3]})`,a:v[i]}})}
-const TT={...SK,day:"Reto diario",exam:"Simulacro de examen"};
+const others=(all,es)=>mix([...new Set(all.map(x=>x[1]).filter(y=>y!=es))]).slice(0,2);
+function make(m){const s=list(1);let p;
+if(m=="voc"){const v=list(0);p=v.map(([en,es])=>({q:`¿Qué significa «${en}»?`,a:es}));return pick(p,m,8).map(x=>({...x,o:mix([x.a,...others(v,x.a)])}))}
+if(m=="gra")return pick(list(2).map(([q,a,...w])=>({q,a,w})),m,8).map(({q,a,w})=>({q,a,o:mix([a,...w])}));
+if(m=="lis"&&band()<1)return pick(s.map(([en,es])=>({q:"Escucha y elige",say:en,a:es})),m,8).map(x=>({...x,o:mix([x.a,...others(s,x.a)])}));
+if(m=="lis")p=s.map(([en])=>({q:"Escucha y escribe la frase en inglés",say:en,a:en}));
+else if(m=="wri")p=s.map(([en,es])=>({q:`Escribe en inglés: «${es}»`,a:en}));
+else if(m=="spk")p=s.map(([en,es])=>({q:en,sub:es,say:en,a:en,spk:1}));
+else p=V.slice(0,VN[band()]).flatMap(v=>[1,2].map(i=>({q:`${i==1?"Pasado simple":"Participio"} de «${v[0]}» (${v[3]})`,a:v[i]})));
+return pick(p,m,8)}
+const TT={...SK,day:"Reto diario",rev:"Repaso de errores",exam:"Simulacro de examen"};
 function mixed(n){const types=["voc","gra","lis","wri"];if(S.course>=4)types.push("ver");
 const pools=types.map(m=>make(m).map(x=>({...x,m}))),out=[];
 for(let i=0;out.length<n&&pools.some(p=>p[i]);i++)for(const p of pools)if(p[i]&&out.length<n)out.push(p[i]);
 return mix(out)}
-function start(m){R={m,q:m=="day"?mixed(10):m=="exam"?mixed(20):make(m),i:0,ok:0,rev:[]};show()}
+function start(m){if(m=="rev"&&!dueList().length)return;R={m,q:m=="rev"?dueList().slice(0,10).map(([k,e])=>({...e.x,m:e.m,k,o:e.x.o&&mix(e.x.o)})):m=="day"?mixed(10):m=="exam"?mixed(20):make(m),i:0,ok:0,rev:[]};show()}
 const norm=s=>s.toLowerCase().replace(/’/g,"'").replace(/\bcan't\b/g,"cannot").replace(/n't\b/g," not").replace(/\bi'd\b/g,"i would").replace(/\b(it|there|what)'s\b/g,"$1 is").replace(/\bi'm\b/g,"i am").replace(/[.,!?]/g,"").replace(/\s+/g," ").trim();
 function finish(){const n=R.q.length,d=S.days[day()],nota=(R.ok*10/n).toFixed(1).replace(".",",");
 if(R.m=="exam")(S.exams||=[]).unshift({d:day(),nota,ok:R.ok,n,u:units()?.[S.unit]?.[0]||"Todo el curso"});if(S.exams)S.exams.length=Math.min(S.exams.length,30);
@@ -127,7 +149,7 @@ else{box.innerHTML=`<form><input class="w" autocomplete="off" autocapitalize="of
 box.firstChild.onsubmit=e=>{e.preventDefault();const v=e.target[0].value;if(!v.trim())return;const n=norm(v);answer(n==norm(x.a)||x.a.split("/").includes(n),v)}}}
 function answer(ok,given,self){const x=R.q[R.i],d=S.days[day()]||={n:0,ok:0,pts:0,self:0};
 if(self){d.self++;const p=ok?3:1;S.pts+=p;d.pts+=p}else{const m=x.m||R.m,k=S.skill[m]||={n:0,ok:0};k.n++;d.n++;if(ok){k.ok++;d.ok++;S.pts+=10;d.pts+=10}else{S.errors.unshift({d:day(),m,q:x.say&&!x.o?x.a:x.q,a:x.a,g:given});S.errors.length=Math.min(S.errors.length,60)}}
-if(ok)R.ok++;save();
+if(ok)R.ok++;if(!self)track(x,x.m||R.m,ok);save();
 if(R.m=="exam"){R.rev.push({ok,q:x.say&&!x.o?"Dictado":x.q,g:given,a:x.a});R.i++;show();return}
 document.querySelectorAll("#in button,#in input").forEach(e=>e.disabled=true);
 fb.innerHTML=`<p class="${ok?"ok":"no"}"><b>${self?"¡Anotado!":ok?"¡Correcto! +10":"Casi. La respuesta es: "+esc(x.a)}</b></p><button class="p w" id="nx">Siguiente</button>`;
@@ -146,6 +168,7 @@ app.innerHTML=`<button id="h">Volver</button><h1>Evolución de ${esc(me.name)}</
 <div class="c"><h2>Actividad, 14 días</h2><div class="days">${ds.map(d=>`<b style="height:${(d.n+d.self)*100/mx}%" title="${d.n+d.self} ejercicios"></b>`).join("")}</div>
 <p>Acierto, últimos 7 días: ${pct(ds.slice(7))}. Semana anterior: ${pct(ds.slice(0,7))}.</p></div>
 <div class="c"><h2>Por destreza</h2>${Object.entries(SK).filter(([k])=>k!="spk").map(([k,v])=>{const s=S.skill[k],p=s?Math.round(s.ok*100/s.n):0;return`<p>${v}: ${s?p+" % de "+s.n:"sin datos"}</p><div class="bar"><b style="width:${p}%"></b></div>`}).join("")}</div>
+<div class="c">Errores en repaso: <b>${Object.keys(read("rev")).length}</b><br>Errores dominados: <b>${S.done||0}</b></div>
 <div class="c"><h2>Simulacros de examen</h2>${(S.exams||[]).map(e=>`<p><b>${e.nota}</b> (${e.ok} de ${e.n}), ${e.d}<br><small>${esc(e.u)}</small></p>`).join("")||"Todavía no hay ninguno."}</div>
 <div class="c"><h2>Últimos fallos</h2>${S.errors.slice(0,25).map(e=>`<p><b>${esc(e.q)}</b><br><span class="no">${esc(e.g)}</span> → <span class="ok">${esc(e.a)}</span><br><small>${SK[e.m]}, ${e.d}</small></p>`).join("")||"Todavía no hay fallos registrados."}</div>`;h.onclick=panel}
 function pct(a){const n=a.reduce((s,d)=>s+d.n,0);return n?Math.round(a.reduce((s,d)=>s+d.ok,0)*100/n)+" %":"sin datos"}
