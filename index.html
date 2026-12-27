@@ -20,6 +20,8 @@ button{cursor:pointer;font-weight:700}:focus-visible{outline:3px solid var(--red
 .ok{color:var(--ok)}.no{color:var(--red)}.bar{height:10px;background:var(--line);border-radius:9px;overflow:hidden}.bar b{display:block;height:100%;background:var(--ok)}
 .days{display:flex;gap:3px;height:90px;align-items:flex-end}.days b{flex:1;background:var(--ink);min-height:2px;border-radius:3px}
 </style></head><body><main id="app"></main>
+<script src="contenido.js"></script>
+<script src="unidades.js"></script>
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/12.4.0/firebase-app.js";
 import {getAuth,onAuthStateChanged,signInWithEmailAndPassword,sendPasswordResetEmail,signOut} from "https://www.gstatic.com/firebasejs/12.4.0/firebase-auth.js";
@@ -70,7 +72,8 @@ if(!snap.exists())return setup();mine=snap.data();me=mine;S=me.s;home();
 if(unsub)unsub();unsub=onSnapshot(ref,n=>{if(!n.exists()||n.metadata.hasPendingWrites||n.metadata.fromCache)return;const own=me===mine;mine=n.data();if(own){me=mine;S=me.s;if(!R&&document.getElementById("co"))home()}})}
 catch(e){app.innerHTML=`<p>No se ha podido cargar el progreso (${esc(e.code||e.message)}).</p><button class="p w" id="re">Reintentar</button>`;re.onclick=()=>load(u)}}
 const band=()=>Math.floor(S.course/2);
-const list=i=>L[band()][i].split(";").map(x=>x.split("="));
+const units=()=>window.UNITS?.[S.course];
+const list=i=>{const u=units(),r=u?(u[S.unit]?[u[S.unit]]:u).map(x=>x[i+1]).join(";"):(window.CUR?.[S.course]||L[band()])[i];return r.split(";").map(x=>x.split("="))};
 const mix=a=>a.map(x=>[Math.random(),x]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
 function streak(){let i=S.days[day()]?0:1,n=0;while(S.days[day(i++)])n++;return n}
 const total=k=>Object.values(S.days).reduce((a,d)=>a+d[k],0);
@@ -81,22 +84,23 @@ const en=v.find(x=>/^en[-_]GB/i.test(x.lang))||v.find(x=>/^en/i.test(x.lang));if
 if(window.speechSynthesis)speechSynthesis.getVoices();
 function home(){R=null;const w=[6,5,4,3,2,1,0];
 app.innerHTML=`<div class="row"><h1>${esc(me.av)} ${esc(me.name)}</h1><select id="co" aria-label="Curso">${COURSES.map((c,i)=>`<option value="${i}"${i==S.course?" selected":""}>${c}</option>`).join("")}</select></div>
+${units()?`<select class="w" id="un" aria-label="Unidad"><option value="-1">Todas las unidades</option>${units().map((u,i)=>`<option value="${i}"${i===S.unit?" selected":""}>${u[0]}</option>`).join("")}</select>`:""}
 <div class="c"><div class="row big"><span>🔥 ${streak()} días</span><span>⭐ ${S.pts} puntos</span></div><div class="week">${w.map(n=>`<i class="${S.days[day(n)]?"on":""}">${"DLMXJVS"[new Date(day(n)+"T12:00").getDay()]}</i>`).join("")}</div></div>
 <div class="g">${Object.entries(SK).map(([k,v],i)=>`<button data-m="${k}" class="${i?"":"p"}">${["🧩","✏️","🎧","📝","🎤","🔁"][i]}<br>${v}</button>`).join("")}</div>
 <h2>Logros</h2><div class="c">${ACH.map(([n,f])=>`<div style="opacity:${f()?1:.5}">${f()?n:"🔒 "+n.slice(3)}</div>`).join("")}</div>
 <button class="w" id="sw">Cerrar sesión</button>${admin?`<button class="w" id="fam">👨‍👩‍👧 Zona de padres</button>`:""}`;
-co.onchange=()=>{S.course=+co.value;save()};sw.onclick=()=>signOut(auth);if(admin)fam.onclick=panel;
+co.onchange=()=>{S.course=+co.value;delete S.unit;save();home()};if(units())un.onchange=()=>{S.unit=+un.value;save()};sw.onclick=()=>signOut(auth);if(admin)fam.onclick=panel;
 app.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>start(b.dataset.m))}
 let R=null;
 function make(m){const s=list(1);
 if(m=="voc"){const v=list(0);return mix(v).slice(0,8).map(([en,es])=>({q:`¿Qué significa «${en}»?`,a:es,o:mix([es,...mix(v.filter(x=>x[0]!=en)).slice(0,2).map(x=>x[1])])}))}
-if(m=="gra")return mix(list(2)).map(([q,a,...w])=>({q,a,o:mix([a,...w])}));
-if(m=="lis")return mix(s).map(([en,es])=>band()<1?{q:"Escucha y elige",say:en,a:es,o:mix([es,...mix(s.filter(x=>x[0]!=en)).slice(0,2).map(x=>x[1])])}:{q:"Escucha y escribe la frase en inglés",say:en,a:en});
-if(m=="wri")return mix(s).map(([en,es])=>({q:`Escribe en inglés: «${es}»`,a:en}));
-if(m=="spk")return mix(s).map(([en,es])=>({q:en,sub:es,say:en,a:en,spk:1}));
+if(m=="gra")return mix(list(2)).slice(0,8).map(([q,a,...w])=>({q,a,o:mix([a,...w])}));
+if(m=="lis")return mix(s).slice(0,8).map(([en,es])=>band()<1?{q:"Escucha y elige",say:en,a:es,o:mix([es,...mix(s.filter(x=>x[0]!=en)).slice(0,2).map(x=>x[1])])}:{q:"Escucha y escribe la frase en inglés",say:en,a:en});
+if(m=="wri")return mix(s).slice(0,8).map(([en,es])=>({q:`Escribe en inglés: «${es}»`,a:en}));
+if(m=="spk")return mix(s).slice(0,8).map(([en,es])=>({q:en,sub:es,say:en,a:en,spk:1}));
 return mix(V.slice(0,VN[band()])).slice(0,8).map(v=>{const i=Math.random()<.5?1:2;return{q:`${i==1?"Pasado simple":"Participio"} de «${v[0]}» (${v[3]})`,a:v[i]}})}
 function start(m){R={m,q:make(m),i:0,ok:0};show()}
-const norm=s=>s.toLowerCase().replace(/’/g,"'").replace(/n't\b/g," not").replace(/\bi'm\b/g,"i am").replace(/[.,!?]/g,"").replace(/\s+/g," ").trim();
+const norm=s=>s.toLowerCase().replace(/’/g,"'").replace(/\bcan't\b/g,"cannot").replace(/n't\b/g," not").replace(/\bi'd\b/g,"i would").replace(/\b(it|there|what)'s\b/g,"$1 is").replace(/\bi'm\b/g,"i am").replace(/[.,!?]/g,"").replace(/\s+/g," ").trim();
 function show(){const x=R.q[R.i];if(!x){if(R.ok==R.q.length&&R.m!="spk"){S.perfect++;save()}
 app.innerHTML=`<div class="c"><h1>¡Ronda terminada!</h1><p class="big">${R.ok} de ${R.q.length}</p><button class="p w" id="h">Volver al inicio</button></div>`;h.onclick=home;return}
 app.innerHTML=`<div class="row"><button id="h">Salir</button><span>${SK[R.m]}, ${R.i+1} de ${R.q.length}</span></div><div class="c"><h2>${esc(x.q)}</h2>${x.sub?`<p>${esc(x.sub)}</p>`:""}
