@@ -19,7 +19,7 @@ button{cursor:pointer;font-weight:700}:focus-visible{outline:3px solid var(--red
 .week{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;text-align:center}.week i{display:grid;place-items:center;aspect-ratio:1;border-radius:50%;border:2px dashed var(--line);font-style:normal}.week i.on{background:var(--sun);border-style:solid;color:#1d2a6b}
 .ok{color:var(--ok)}.no{color:var(--red)}.bar{height:10px;background:var(--line);border-radius:9px;overflow:hidden}.bar b{display:block;height:100%;background:var(--ok)}
 .days{display:flex;gap:3px;height:90px;align-items:flex-end}.days b{flex:1;background:var(--ink);min-height:2px;border-radius:3px}
-</style></head><body><p style="margin:0;padding:6px;text-align:center;font-size:13px">Versión 12</p>
+</style></head><body><p style="margin:0;padding:6px;text-align:center;font-size:13px">Versión 13</p>
 <main id="app"></main>
 <script src="contenido.js"></script>
 <script src="unidades.js"></script>
@@ -55,7 +55,7 @@ const L=[
 // infinitivo pasado participio español (ordenados de fácil a difícil)
 const V="be was/were been ser;have had had tener;go went gone ir;do did done hacer;see saw seen ver;eat ate eaten comer;drink drank drunk beber;run ran run correr;swim swam swum nadar;sing sang sung cantar;make made made fabricar;get got got conseguir;come came come venir;give gave given dar;take took taken coger;read read read leer;write wrote written escribir;buy bought bought comprar;sleep slept slept dormir;speak spoke spoken hablar;find found found encontrar;think thought thought pensar;know knew known saber;leave left left marcharse;bring brought brought traer;break broke broken romper;choose chose chosen elegir;drive drove driven conducir;fly flew flown volar;begin began begun empezar;teach taught taught enseñar;catch caught caught atrapar;feel felt felt sentir;forget forgot forgotten olvidar;wear wore worn vestir;build built built construir;fall fell fallen caer;grow grew grown crecer;lose lost lost perder;send sent sent enviar;rise rose risen subir;lay laid laid colocar;lie lay lain tumbarse;seek sought sought buscar;bear bore borne soportar;swear swore sworn jurar;shake shook shaken agitar;arise arose arisen surgir".split(";").map(x=>x.split(" "));
 const VN=[6,12,22,32,42,V.length];
-const SK={voc:"Vocabulario",gra:"Gramática",lis:"Listening",wri:"Writing",spk:"Speaking",ver:"Verbos irregulares"};
+const SK={voc:"Vocabulario",gra:"Gramática",lis:"Listening",wri:"Writing",spk:"Speaking",ver:"Verbos irregulares",ord:"Ordenar palabras"};
 const app=document.getElementById("app");
 const esc=s=>String(s).replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
 const day=(n=0)=>{const d=new Date();d.setDate(d.getDate()-n);return d.toLocaleDateString("sv")};
@@ -90,7 +90,7 @@ function track(x,m,ok){const k=x.k||key(x,m),t=num(),seen=read("seen"),rev=read(
 delete seen[k];seen[k]=t*10+(ok?Math.min(v===undefined?1:v%10+1,4):0);
 for(const old of Object.keys(seen).slice(0,-4000))delete seen[old];
 const e=rev[k];
-if(!ok)rev[k]={m,x:{q:x.q,a:x.a,o:x.o,say:x.say},s:0,due:t+3};
+if(!ok)rev[k]={m,x:{q:x.q,a:x.a,o:x.o,say:x.say,ord:x.ord},s:0,due:t+3};
 else if(e&&e.due<=t){e.s++;if(e.s>=3){delete rev[k];S.done=(S.done||0)+1}else e.due=t+[3,5,7][e.s]}
 S.seen=JSON.stringify(seen);S.rev=JSON.stringify(rev)}
 const dueList=()=>Object.entries(read("rev")).filter(([,e])=>e.due<=num()).sort((a,b)=>a[1].due-b[1].due);
@@ -108,7 +108,7 @@ ${units()?`<select class="w" id="un" aria-label="Unidad"><option value="-1">Toda
 <div class="c"><div class="row big"><span>🔥 ${streak()} días</span><span>⭐ ${S.pts} puntos</span></div><div class="week">${w.map(n=>`<i class="${S.days[day(n)]?"on":""}">${"DLMXJVS"[new Date(day(n)+"T12:00").getDay()]}</i>`).join("")}</div></div>
 <button class="p w" data-m="day">📅 Reto diario: 10 preguntas ${S.days[day()]?.reto?"✅":""}</button><button class="w" data-m="exam">🎓 Simulacro de examen: 20 preguntas</button>
 <button class="w" data-m="rev">🩹 Repasar errores: ${dueList().length} para hoy (${Object.keys(read("rev")).length} en total)</button>
-<div class="g">${Object.entries(SK).map(([k,v],i)=>`<button data-m="${k}" class="">${["🧩","✏️","🎧","📝","🎤","🔁"][i]}<br>${v}</button>`).join("")}</div>
+<div class="g">${Object.entries(SK).map(([k,v],i)=>`<button data-m="${k}" class="">${["🧩","✏️","🎧","📝","🎤","🔁","🔀"][i]}<br>${v}</button>`).join("")}</div>
 <h2>Logros</h2><div class="c">${ACH.map(([n,f])=>`<div style="opacity:${f()?1:.5}">${f()?n:"🔒 "+n.slice(3)}</div>`).join("")}</div>
 <button class="w" id="sw">Cerrar sesión</button>${admin?`<button class="w" id="fam">👨‍👩‍👧 Zona de padres</button>`:""}`;
 co.onchange=()=>{S.course=+co.value;delete S.unit;save();home()};if(units())un.onchange=()=>{S.unit=+un.value;save()};sw.onclick=()=>signOut(auth);if(admin)fam.onclick=panel;
@@ -116,21 +116,25 @@ app.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>start(b.dataset.m))}
 let R=null;
 const others=(all,es)=>mix([...new Set(all.map(x=>x[1]).filter(y=>y!=es))]).slice(0,2);
 function make(m){const s=list(1);let p;
-if(m=="voc"){const v=list(0);p=v.map(([en,es])=>({q:`¿Qué significa «${en}»?`,a:es}));return pick(p,m,8).map(x=>({...x,o:mix([x.a,...others(v,x.a)])}))}
+if(m=="voc"){const v=list(0),pics=Object.keys(IMG);p=v.map(([en,es])=>IMG[en]?{q:`${IMG[en]} ¿Cómo se dice en inglés?`,a:en}:{q:`¿Qué significa «${en}»?`,a:es});
+return pick(p,m,8).map(x=>({...x,o:mix([x.a,...(IMG[x.a]?mix(pics.filter(w=>w!=x.a)).slice(0,2):others(v,x.a))])}))}
 if(m=="gra")return pick(list(2).map(([q,a,...w])=>({q,a,w})),m,8).map(({q,a,w})=>({q,a,o:mix([a,...w])}));
 if(m=="lis"&&band()<1)return pick(s.map(([en,es])=>({q:"Escucha y elige",say:en,a:es})),m,8).map(x=>({...x,o:mix([x.a,...others(s,x.a)])}));
 if(m=="lis")p=s.map(([en])=>({q:"Escucha y escribe la frase en inglés",say:en,a:en}));
 else if(m=="wri")p=s.map(([en,es])=>({q:`Escribe en inglés: «${es}»`,a:en}));
+else if(m=="ord")p=s.filter(([en])=>en.split(" ").length>2).map(([en,es])=>({q:`Ordena: «${es}»`,a:en,ord:1}));
 else if(m=="spk")p=s.map(([en,es])=>({q:en,sub:es,say:en,a:en,spk:1}));
 else p=V.slice(0,VN[band()]).flatMap(v=>[1,2].map(i=>({q:`${i==1?"Pasado simple":"Participio"} de «${v[0]}» (${v[3]})`,a:v[i]})));
 return pick(p,m,8)}
 const TT={...SK,day:"Reto diario",rev:"Repaso de errores",exam:"Simulacro de examen"};
-function mixed(n){const types=["voc","gra","lis","wri"];if(S.course>=4)types.push("ver");
+function mixed(n){const types=["voc","gra","lis",S.course<4?"ord":"wri"];if(S.course>=4)types.push("ver");
 const pools=types.map(m=>make(m).map(x=>({...x,m}))),out=[];
 for(let i=0;out.length<n&&pools.some(p=>p[i]);i++)for(const p of pools)if(p[i]&&out.length<n)out.push(p[i]);
 return mix(out)}
 function start(m){if(m=="rev"&&!dueList().length)return;R={m,q:m=="rev"?dueList().slice(0,10).map(([k,e])=>({...e.x,m:e.m,k,o:e.x.o&&mix(e.x.o)})):m=="day"?mixed(10):m=="exam"?mixed(20):make(m),i:0,ok:0,rev:[]};show()}
-const norm=s=>s.toLowerCase().replace(/’/g,"'").replace(/\bcan't\b/g,"cannot").replace(/n't\b/g," not").replace(/\bi'd\b/g,"i would").replace(/\b(it|there|what)'s\b/g,"$1 is").replace(/\bi'm\b/g,"i am").replace(/[.,!?]/g,"").replace(/\s+/g," ").trim();
+const EQ=[[/can't|can not/g,"cannot"],[/n't\b/g," not"],[/\bi'm\b/g,"i am"],[/\bi'd\b/g,"i would"],[/'ve\b/g," have"],[/'re\b/g," are"],[/'ll\b/g," will"],[/\blet's\b/g,"let us"],[/\b(he|she|it)'s got\b/g,"$1 has got"],[/\b(he|she|it|that|there|what|where|who)'s\b/g,"$1 is"],[/\b(mom|mother|mummy)\b/g,"mum"],[/\b(father|daddy)\b/g,"dad"],[/\btelevision\b/g,"tv"],[/\bbicycle\b/g,"bike"],[/\bmovie\b/g,"film"],[/\btruck\b/g,"lorry"],[/\beraser\b/g,"rubber"],[/\bphotograph\b/g,"photo"],[/\bfavorite\b/g,"favourite"],[/\bcolor\b/g,"colour"],[/\bon the weekend\b/g,"at the weekend"]];
+const norm=s=>EQ.reduce((t,[a,b])=>t.replace(a,b),s.toLowerCase().replace(/’/g,"'")).replace(/[.,!?]/g,"").replace(/\s+/g," ").trim();
+const IMG=Object.fromEntries("dog=🐶;cat=🐱;fish=🐟;bird=🐦;rabbit=🐰;horse=🐴;cow=🐮;pig=🐷;duck=🦆;sheep=🐑;frog=🐸;mouse=🐭;bee=🐝;lion=🦁;monkey=🐒;elephant=🐘;giraffe=🦒;snake=🐍;bear=🐻;crocodile=🐊;parrot=🦜;tiger=🐯;zebra=🦓;hippo=🦛;butterfly=🦋;spider=🕷️;dolphin=🐬;whale=🐳;turtle=🐢;wolf=🐺;eagle=🦅;shark=🦈;apple=🍎;banana=🍌;orange=🍊;pear=🍐;grapes=🍇;strawberry=🍓;pineapple=🍍;carrot=🥕;tomato=🍅;potato=🥔;onion=🧅;bread=🍞;milk=🥛;cheese=🧀;egg=🥚;rice=🍚;cake=🍰;juice=🧃;pizza=🍕;ice cream=🍦;chicken=🍗;water=💧;sun=☀️;moon=🌙;star=⭐;tree=🌳;flower=🌸;cloud=☁️;snow=❄️;mountain=⛰️;house=🏠;school=🏫;hospital=🏥;book=📖;pencil=✏️;pen=🖊️;ruler=📏;bag=🎒;chair=🪑;bed=🛏️;door=🚪;clock=🕰️;lamp=💡;sofa=🛋️;mirror=🪞;spoon=🥄;car=🚗;bus=🚌;train=🚆;plane=✈️;boat=⛵;ship=🚢;bike=🚲;lorry=🚚;helicopter=🚁;motorbike=🏍️;taxi=🚕;scooter=🛴;shirt=👕;trousers=👖;shoes=👟;coat=🧥;hat=🎩;socks=🧦;dress=👗;glasses=👓;gloves=🧤;scarf=🧣;cap=🧢;eyes=👀;ears=👂;nose=👃;mouth=👄;hand=✋;foot=🦶;leg=🦵;tooth=🦷;football=⚽;basketball=🏀;tennis=🎾;baseball=⚾;kite=🪁;camera=📷;map=🗺️;tent=⛺;suitcase=🧳;baby=👶".split(";").map(x=>x.split("=")));
 function finish(){const n=R.q.length,d=S.days[day()],nota=(R.ok*10/n).toFixed(1).replace(".",",");
 if(R.m=="exam")(S.exams||=[]).unshift({d:day(),nota,ok:R.ok,n,u:units()?.[S.unit]?.[0]||"Todo el curso"});if(S.exams)S.exams.length=Math.min(S.exams.length,30);
 if(R.m=="day"&&d)d.reto=true;save();
@@ -145,6 +149,10 @@ if(x.spk){box.innerHTML=`<p>Repite la frase en voz alta. ¿Cómo te ha salido?</
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(SR){const b=document.createElement("button");b.className="p w";b.textContent="🎤 Probar micrófono";box.prepend(b);
 b.onclick=()=>{const r=new SR();r.lang="en-GB";r.onresult=e=>{const t=e.results[0][0].transcript;answer(norm(t)==norm(x.a),t)};r.onerror=e=>{b.textContent=`Micrófono no disponible (${e&&e.error||"error"}): usa los botones`};try{r.start();b.textContent="Te escucho…"}catch(e){r.onerror()}}}
 box.querySelectorAll("[data-v]").forEach(b=>b.onclick=()=>answer(b.dataset.v=="1",null,true))}
+else if(x.ord){box.innerHTML=`<div id="line" class="c row" style="justify-content:flex-start;border:2px dashed var(--line);min-height:70px"></div><div id="bank" class="row" style="justify-content:center"></div><button class="p w" id="chk">Comprobar</button>`;
+const line=box.querySelector("#line"),bank=box.querySelector("#bank");
+mix(x.a.replace(/[.,!?]/g,"").split(" ")).forEach(w=>{const b=document.createElement("button");b.textContent=w;b.onclick=()=>(b.parentNode==bank?line:bank).append(b);bank.append(b)});
+box.querySelector("#chk").onclick=()=>{const v=[...line.children].map(b=>b.textContent).join(" ");if(v)answer(norm(v)==norm(x.a),v)}}
 else if(x.o){x.o.forEach(o=>{const b=document.createElement("button");b.className="w";b.textContent=o;b.onclick=()=>answer(o==x.a,o);box.append(b)})}
 else{box.innerHTML=`<form><input class="w" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Tu respuesta"><button class="p w">Comprobar</button></form>`;
 box.firstChild.onsubmit=e=>{e.preventDefault();const v=e.target[0].value;if(!v.trim())return;const n=norm(v);answer(n==norm(x.a)||x.a.split("/").includes(n),v)}}}
